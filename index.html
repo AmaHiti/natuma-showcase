@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NATUMA – Real time Motion Tracking for Sri Lankan Folk Dance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paddy-green: #4F7942;
+    --paddy-dark: #0A1108;
+    --paddy-tint: #1C2B17;
+    --harvest-gold: #D4AF37;
+    --neon-cyan: #00FFC2;
+    --parchment: #FDFBF7;
+    --placeholder-bg: #F0EDE5;
+    --text-main: #1A2019;
+    --text-muted: #5C6B58;
+    --border-light: rgba(79, 121, 66, 0.15);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--parchment);
+    color: var(--text-main);
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+
+  h1, h2, h3, h4, .brand-font {
+    font-family: 'Playfair Display', serif;
+    line-height: 1.2;
+  }
+
+  .tech-text {
+    font-family: 'Inter', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* ── LOADER ── */
+  #loader {
+    position: fixed; inset: 0;
+    background: var(--parchment);
+    z-index: 10000;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
+  }
+  .leaf-loader {
+    width: 60px; height: 60px;
+    background: linear-gradient(135deg, var(--paddy-green), var(--harvest-gold));
+    border-radius: 60px 0 60px 0;
+    animation: spinLeaf 1.5s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite;
+    box-shadow: 0 10px 30px rgba(79,121,66,0.3);
+  }
+  @keyframes spinLeaf {
+    0% { transform: rotate(0) scale(1); }
+    50% { transform: rotate(180deg) scale(1.1); }
+    100% { transform: rotate(360deg) scale(1); }
+  }
+
+  /* ── PATTERNS & BACKGROUNDS ── */
+  .paddy-pattern {
+    position: relative;
+  }
+  .paddy-pattern::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0C30 16.5685 16.5685 30 0 30C16.5685 30 30 43.4315 30 60C30 43.4315 43.4315 30 60 30C43.4315 30 30 16.5685 30 0Z' fill='%234F7942' fill-opacity='0.03' fill-rule='evenodd'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 4vw;
+    background: rgba(253, 251, 247, 0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-light);
+    transition: all 0.3s ease;
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem; font-weight: 700;
+    color: var(--text-main); text-decoration: none;
+    letter-spacing: 1px;
+    z-index: 101;
+  }
+  .nav-logo span { color: var(--harvest-gold); }
+  
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; align-items: center; }
+  .nav-links a {
+    font-size: 0.85rem; font-weight: 600;
+    text-transform: uppercase; color: var(--text-muted);
+    text-decoration: none; transition: color 0.3s;
+    font-family: 'Inter', sans-serif; letter-spacing: 0.05em;
+  }
+  .nav-links a:hover, .nav-links a.active { color: var(--paddy-green); }
+
+  .hamburger {
+    display: none; background: none; border: none;
+    cursor: pointer; flex-direction: column; gap: 6px; z-index: 101;
+  }
+  .hamburger span {
+    display: block; width: 30px; height: 3px;
+    background-color: var(--paddy-green); transition: 0.3s; border-radius: 3px;
+  }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.75rem;
+    padding: 1rem 2.2rem; border-radius: 4px;
+    font-size: 0.95rem; font-weight: 600; font-family: 'Inter', sans-serif;
+    text-decoration: none; text-transform: uppercase; letter-spacing: 0.05em;
+    cursor: pointer; transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+    position: relative; overflow: hidden; z-index: 1;
+  }
+  .btn-primary {
+    background: var(--paddy-green); color: var(--parchment);
+    border: 1px solid var(--paddy-green);
+  }
+  .btn-primary:hover {
+    background: var(--harvest-gold); border-color: var(--harvest-gold); color: var(--paddy-dark);
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.6); transform: translateY(-2px);
+  }
+  .btn-outline {
+    background: transparent; color: var(--paddy-green);
+    border: 1px solid var(--paddy-green);
+  }
+  .btn-outline:hover {
+    background: var(--paddy-green); color: var(--parchment); transform: translateY(-2px);
+  }
+  .btn-gold {
+    background: var(--harvest-gold); color: var(--paddy-dark);
+    border: 1px solid var(--harvest-gold);
+  }
+  .btn-gold:hover {
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.8); transform: translateY(-2px);
+  }
+
+  /* ── SCROLL PROGRESS ── */
+  .scroll-tracker {
+    position: fixed; left: 2vw; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 1rem;
+    z-index: 90;
+  }
+  .track-line {
+    width: 2px; height: 40vh; background: var(--border-light);
+    position: relative; border-radius: 2px;
+  }
+  .track-fill {
+    position: absolute; top: 0; left: 0; width: 100%;
+    background: var(--harvest-gold); transition: height 0.2s ease;
+    border-radius: 2px;
+  }
+  .track-dots {
+    position: absolute; top: 0; left: -4px; height: 100%;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .track-dot {
+    width: 10px; height: 10px; background: var(--parchment);
+    border: 2px solid var(--border-light); border-radius: 50%;
+    transition: all 0.3s ease;
+  }
+  .track-dot.active {
+    background: var(--harvest-gold); border-color: var(--harvest-gold);
+    box-shadow: 0 0 8px var(--harvest-gold);
+  }
+
+  /* ── SECTION DIVIDERS ── */
+  .section-divider {
+    width: 100%; height: 1px; background: var(--border-light);
+    position: relative; overflow: hidden;
+  }
+  .scan-line {
+    position: absolute; top: 0; left: -150px;
+    width: 150px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+    animation: scan 3s infinite linear;
+    box-shadow: 0 0 8px var(--neon-cyan);
+  }
+  @keyframes scan { 0% { left: -150px; } 100% { left: 100%; } }
+
+  /* ── PLACEHOLDERS ── */
+  .img-placeholder {
+    background-color: var(--placeholder-bg);
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 2rem;
+    font-family: 'Inter', sans-serif; font-size: 0.85rem;
+    color: var(--text-muted);
+    border: 1px dashed rgba(79, 121, 66, 0.3);
+    border-radius: 4px; position: relative; overflow: hidden;
+    z-index: 1;
+  }
+
+  /* ── SECTIONS BASE ── */
+  .section { padding: 8rem 8vw 6rem 8vw; position: relative; }
+  .section-tag { color: var(--harvest-gold); font-size: 0.8rem; margin-bottom: 1rem; display: block; }
+  .section-title { font-size: clamp(2.5rem, 4vw, 3.5rem); margin-bottom: 1.5rem; color: var(--text-main); }
+  .section-lead { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; line-height: 1.8; margin-bottom: 3rem; }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: grid; grid-template-columns: 1.1fr 0.9fr;
+    align-items: center; padding: 8rem 8vw 4rem 8vw; gap: 4rem;
+  }
+  .hero-content { z-index: 2; }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    font-size: 0.75rem; color: var(--harvest-gold);
+    background: rgba(212, 175, 55, 0.1); border: 1px solid rgba(212, 175, 55, 0.3);
+    padding: 0.4rem 1rem; border-radius: 50px; margin-bottom: 2rem;
+  }
+  .hero h1 { font-size: clamp(3rem, 5.5vw, 5rem); margin-bottom: 1.5rem; }
+  .hero h1 em { font-style: normal; color: var(--paddy-green); position: relative; z-index: 1; }
+  .hero h1 em::after { content: ''; position: absolute; bottom: 10%; left: -2%; width: 104%; height: 30%; background: rgba(79, 121, 66, 0.15); z-index: -1; border-radius: 2px; }
+  .hero p { font-size: 1.1rem; color: var(--text-muted); margin-bottom: 2.5rem; max-width: 500px; }
+  .btn-row { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+
+  /* ── PROBLEM ── */
+  .problem-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-top: 4rem; }
+  .prob-card {
+    background: var(--paddy-tint); color: var(--parchment);
+    padding: 3rem 2rem; border-radius: 4px;
+    position: relative; overflow: hidden;
+    border: 1px solid rgba(212, 175, 55, 0.1);
+    transition: transform 0.4s ease;
+  }
+  .prob-card:hover { transform: translateY(-10px); border-color: var(--harvest-gold); }
+  .prob-card h3 { font-size: 1.5rem; margin-bottom: 1rem; color: var(--harvest-gold); }
+  .prob-card p { font-size: 0.95rem; color: rgba(253, 251, 247, 0.8); }
+
+  /* ── SOLUTION ── */
+  .solution-section { background: var(--paddy-dark); color: var(--parchment); }
+  .solution-section .section-title { color: var(--parchment); }
+  .solution-section .section-lead { color: rgba(253, 251, 247, 0.7); }
+  .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-top: 3rem; }
+  .feat-card {
+    border: 1px solid rgba(253, 251, 247, 0.1); padding: 2rem; border-radius: 4px;
+    background: rgba(255, 255, 255, 0.02); backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+  }
+  .feat-card:hover { border-color: var(--neon-cyan); box-shadow: 0 0 20px rgba(0, 255, 194, 0.1); }
+  .feat-card h3 { font-size: 1.2rem; margin-bottom: 1rem; color: var(--parchment); font-family: 'Inter', sans-serif; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.95rem; }
+  .feat-card p { font-size: 0.9rem; color: rgba(253, 251, 247, 0.6); }
+
+  /* ── VISUAL PRESENTATION ── */
+  .visual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2rem; }
+
+  /* ── WORKFLOW ── */
+  .workflow-flex { display: flex; gap: 2rem; align-items: center; justify-content: space-between; text-align: center; }
+  .workflow-arrow { color: var(--harvest-gold); font-size: 2rem; }
+
+  /* ── PROTOTYPE ── */
+  .proto-section { background: var(--placeholder-bg); }
+  .play-btn {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 80px; height: 80px; background: var(--harvest-gold);
+    border-radius: 50%; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 10px 30px rgba(212, 175, 55, 0.4);
+    transition: all 0.3s ease; z-index: 2;
+  }
+  .play-btn::after {
+    content: ''; border-style: solid; border-width: 12px 0 12px 20px;
+    border-color: transparent transparent transparent var(--paddy-dark);
+    margin-left: 5px;
+  }
+  .play-btn:hover { transform: translate(-50%, -50%) scale(1.1); box-shadow: 0 10px 40px rgba(212, 175, 55, 0.6); }
+
+  /* ── COMMERCIALIZATION ── */
+  .comm-section { background: var(--text-main); color: var(--parchment); }
+  .comm-section .section-title { color: var(--parchment); }
+  .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-top: 4rem; }
+  .pricing-card {
+    border: 1px solid rgba(255,255,255,0.1); padding: 3rem 2rem; border-radius: 4px;
+    text-align: center; position: relative; background: rgba(255,255,255,0.02);
+  }
+  .pricing-card.featured {
+    border-color: var(--harvest-gold); background: rgba(212, 175, 55, 0.05);
+    transform: scale(1.05); z-index: 2;
+  }
+  .pricing-card h3 { font-size: 1.4rem; margin-bottom: 1rem; color: var(--parchment); }
+  .featured h3 { color: var(--harvest-gold); }
+  .price { font-family: 'Playfair Display', serif; font-size: 3rem; margin-bottom: 0.5rem; line-height: 1; }
+  .pricing-card p { font-size: 0.9rem; color: rgba(253,251,247,0.5); margin-bottom: 2rem; }
+  .pricing-badge {
+    position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+    background: var(--harvest-gold); color: var(--paddy-dark); font-weight: 700;
+    padding: 0.3rem 1rem; border-radius: 50px; font-size: 0.75rem; text-transform: uppercase;
+    letter-spacing: 0.05em; font-family: 'Inter', sans-serif; white-space: nowrap;
+  }
+
+  /* ── RESEARCH ── */
+  .research-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; }
+  .method-step { display: flex; gap: 1.5rem; margin-bottom: 2rem; }
+  .step-num {
+    width: 40px; height: 40px; flex-shrink: 0; background: var(--paddy-green); color: var(--parchment);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-family: 'Inter', sans-serif; font-weight: bold;
+  }
+  .step-body h4 { font-size: 1.2rem; margin-bottom: 0.5rem; }
+  .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .metric-card { background: #fff; padding: 1.5rem; border: 1px solid var(--border-light); border-radius: 4px; }
+  .metric-val { font-family: 'Playfair Display', serif; font-size: 2rem; color: var(--paddy-green); line-height: 1.2; }
+  .metric-name { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem; }
+
+  /* ── RESOURCES ── */
+  .resource-grid { display: flex; justify-content: center; gap: 2rem; margin-top: 4rem; }
+  .resource-card { background: var(--parchment); border: 1px solid var(--harvest-gold); padding: 3rem 2rem; border-radius: 8px; text-align: center; transition: all 0.4s ease; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 400px; }
+  .resource-card:hover { border-color: var(--paddy-green); transform: translateY(-5px); box-shadow: 0 15px 30px rgba(79, 121, 66, 0.1); }
+  .resource-card h3 { font-size: 1.4rem; margin-bottom: 1rem; color: var(--text-main); }
+  .resource-card p { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; flex-grow: 1; }
+  .res-icon { font-size: 3rem; margin-bottom: 1.5rem; }
+  .res-btn { transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), background 0.3s, color 0.3s; width: 100%; justify-content: center; }
+  .resource-card:hover .res-btn { transform: scale(1.05); background: var(--paddy-green); color: var(--parchment); border-color: var(--paddy-green); }
+  .brochure-preview { display: block; max-width: 600px; margin: 0 auto; border-radius: 8px; overflow: hidden; box-shadow: 0 15px 40px rgba(0,0,0,0.15); transition: transform 0.3s ease; }
+  .brochure-preview:hover { transform: scale(1.02); }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--paddy-dark); color: rgba(253,251,247,0.6);
+    padding: 4rem 8vw; display: flex; justify-content: space-between; align-items: center;
+    position: relative;
+  }
+  footer .f-logo { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--parchment); font-weight: 700; }
+  footer .f-logo span { color: var(--harvest-gold); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1024px) {
+    .hero { grid-template-columns: 1fr; padding-top: 10rem; text-align: center; }
+    .hero p { margin-left: auto; margin-right: auto; }
+    .btn-row { justify-content: center; }
+    .scroll-tracker { display: none; }
+  }
+  @media (max-width: 900px) {
+    .hamburger { display: flex; }
+    .nav-links {
+      position: fixed; top: 0; left: -100%; width: 100%; height: 100vh;
+      background: var(--parchment); flex-direction: column; justify-content: center;
+      transition: 0.4s ease-in-out;
+    }
+    .nav-links.active { left: 0; }
+    .problem-grid, .features-grid, .pricing-grid, .research-cols { grid-template-columns: 1fr; }
+    .pricing-card.featured { transform: scale(1); }
+    .visual-grid { grid-template-columns: 1fr; }
+    .resource-grid { flex-direction: column; align-items: center; }
+    .workflow-flex { flex-direction: column; }
+    .workflow-arrow { transform: rotate(90deg); margin: 0.5rem 0; }
+  }
+
+  /* REVEAL ANIMATIONS */
+  .reveal { opacity: 0; transform: translateY(30px); transition: all 0.8s cubic-bezier(0.165, 0.84, 0.44, 1); }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="leaf-loader"></div>
+  <div class="tech-text" style="color: var(--paddy-green); margin-top: 2rem; font-weight: bold;">INITIALIZING NATUMA</div>
+</div>
+
+<!-- NAV -->
+<nav id="navbar">
+  <a class="nav-logo" href="#home"><span>NATU</span>MA</a>
+  <div class="hamburger">
+    <span></span><span></span><span></span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#problem" class="nav-item">Problem</a></li>
+    <li><a href="#solution" class="nav-item">Solution</a></li>
+    <li><a href="#visual" class="nav-item">Interface</a></li>
+    <li><a href="#demo" class="nav-item">Demo</a></li>
+    <li><a href="#research" class="nav-item">Research</a></li>
+    <li><a href="#commercialization" class="nav-item">Future</a></li>
+    <li><a href="#resources" class="nav-item">Resources</a></li>
+  </ul>
+</nav>
+
+<!-- SCROLL PROGRESS -->
+<div class="scroll-tracker">
+  <div class="track-line">
+    <div class="track-fill" id="trackFill"></div>
+    <div class="track-dots">
+      <div class="track-dot active" data-index="0"></div>
+      <div class="track-dot" data-index="1"></div>
+      <div class="track-dot" data-index="2"></div>
+      <div class="track-dot" data-index="3"></div>
+      <div class="track-dot" data-index="4"></div>
+      <div class="track-dot" data-index="5"></div>
+      <div class="track-dot" data-index="6"></div>
+      <div class="track-dot" data-index="7"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 1: HERO -->
+<section id="home" class="hero paddy-pattern scroll-section">
+  <div class="hero-content reveal">
+    <div class="hero-tag tech-text">● RP26-IM-006 · Interactive System</div>
+    <h1>Teaching <em>Jana Natum</em> with Motion tracking</h1>
+    <p>An interactive real-time motion tracking system that uses pose estimation and rhythmic analysis to help learners master Sri Lankan folk dance — independently, accurately, and at any skill level.</p>
+    <div class="btn-row">
+      <a href="#demo" class="btn btn-primary">Watch Prototype</a>
+      <a href="#solution" class="btn btn-outline">Architecture</a>
+    </div>
+  </div>
+  <div class="hero-visual reveal">
+    <img src="assets/im1.jpeg" alt="Natuma Hero Pose" style="width: 100%; height: 600px; object-fit: cover; border-radius: 8px; box-shadow: 0 20px 50px rgba(0,0,0,0.05);">
+
+  </div>
+</section>
+
+<div class="section-divider"><div class="scan-line"></div></div>
+
+<!-- SECTION 2: PROBLEM -->
+<section id="problem" class="section scroll-section">
+  <div style="max-width: 1200px; margin: 0 auto;">
+    <div class="text-center reveal" style="text-align: center;">
+      <span class="section-tag tech-text">01 · Problem & Need</span>
+      <h2 class="section-title">Why Jana Natum is at Risk</h2>
+      <p class="section-lead" style="margin: 0 auto;">Sri Lanka's folk dance traditions face a growing crisis — not from lack of interest, but from lack of access. Traditional transmission cannot scale to modern needs.</p>
+    </div>
+
+    <div class="problem-grid">
+      <div class="prob-card reveal">
+        <h3>Geographic Inequality</h3>
+        <p>Skilled Jana Natum instructors are concentrated in urban centers, leaving rural learners without access to expert guidance. Students in remote areas must practice independently — without any corrective feedback.</p>
+      </div>
+      <div class="prob-card reveal" style="transition-delay: 0.1s;">
+        <h3>Rhythm Without Reference</h3>
+        <p>Jana Natum is inseparable from Jana Kavi folk songs. Learners who practice without live musical accompaniment lose the rhythmic foundation of authentic performance — a dimension no digital tool addresses.</p>
+      </div>
+      <div class="prob-card reveal" style="transition-delay: 0.2s;">
+        <h3>Cultural Dilution</h3>
+        <p>Errors in movement, when undetected, become habitual. Without objective feedback, subtle posture deviations and mistimed gestures accumulate — gradually diluting the authentic expressive richness of the tradition.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"><div class="scan-line"></div></div>
+
+<!-- SECTION 3: SOLUTION -->
+<section id="solution" class="section solution-section paddy-pattern scroll-section">
+  <div style="max-width: 1200px; margin: 0 auto; position: relative; z-index: 2;">
+    <div class="text-center reveal" style="text-align: center;">
+      <span class="section-tag tech-text" style="color: var(--neon-cyan);">02 · Solution Overview</span>
+      <h2 class="section-title">Natuma: Real-Time Folk Dance Learning</h2>
+      <p class="section-lead" style="margin: 0 auto;">Using a standard webcam and open-source AI, Natuma compares a learner's live movements against expert-recorded Jana Natum sequences — providing instant, culturally grounded feedback.</p>
+    </div>
+
+    <img src="assets/im4.png" alt="System Architecture Diagram" class="reveal" style="width: 100%; height: 450px; object-fit: contain; margin: 4rem 0; border-radius: 8px; border: 1px solid rgba(0, 255, 194, 0.3); background: rgba(255,255,255,0.02); box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+
+    <!-- SYSTEM WORKFLOW VISUAL -->
+    <div class="workflow-container reveal" style="margin: 5rem 0;">
+      <h3 class="text-center" style="font-size: 1.8rem; margin-bottom: 2.5rem; color: var(--parchment); text-align: center;">Observation-to-Practice Workflow</h3>
+      <div class="workflow-flex">
+        
+        <!-- Step 1 -->
+        <div style="flex: 1; background: rgba(255,255,255,0.02); border: 1px solid rgba(253,251,247,0.1); padding: 2.5rem 1.5rem; border-radius: 8px;">
+          <div class="tech-text" style="color: var(--neon-cyan); margin-bottom: 1rem; font-size: 1.2rem;">[WATCH]</div>
+          <h4 style="font-family: 'Inter', sans-serif; font-size: 1.1rem; margin-bottom: 0.8rem; color: var(--parchment);">Expert Observation Mode</h4>
+          <p style="font-size: 0.9rem; color: rgba(253,251,247,0.7);">The learner first watches a high-definition reference video of a Master Practitioner.</p>
+        </div>
+
+        <div class="workflow-arrow">→</div>
+
+        <!-- Step 2 -->
+        <div style="flex: 1; background: rgba(255,255,255,0.02); border: 1px solid rgba(253,251,247,0.1); padding: 2.5rem 1.5rem; border-radius: 8px;">
+          <div class="tech-text" style="color: var(--neon-cyan); margin-bottom: 1rem; font-size: 1.2rem;">[PERFORM]</div>
+          <h4 style="font-family: 'Inter', sans-serif; font-size: 1.1rem; margin-bottom: 0.8rem; color: var(--parchment);">Real-Time Interactive Practice</h4>
+          <p style="font-size: 0.9rem; color: rgba(253,251,247,0.7);">The learner performs in front of their webcam. The system extracts 33 3D landmarks (MediaPipe) in real-time.</p>
+        </div>
+
+        <div class="workflow-arrow">→</div>
+
+        <!-- Step 3 -->
+        <div style="flex: 1; background: rgba(0,255,194,0.05); border: 1px solid var(--neon-cyan); padding: 2.5rem 1.5rem; border-radius: 8px; box-shadow: 0 0 30px rgba(0,255,194,0.1);">
+          <div class="tech-text" style="color: var(--neon-cyan); margin-bottom: 1rem; font-size: 1.2rem;">[EVALUATE]</div>
+          <h4 style="font-family: 'Inter', sans-serif; font-size: 1.1rem; margin-bottom: 0.8rem; color: var(--parchment);">Comparative Feedback</h4>
+          <p style="font-size: 0.9rem; color: rgba(253,251,247,0.7);">The AI compares live coordinates against expert data using Dynamic Time Warping (DTW) and Hip-Center Normalization.</p>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="features-grid">
+      <div class="feat-card reveal">
+        <h3>Markerless Pose Tracking</h3>
+        <p>MediaPipe BlazePose extracts 33 three-dimensional body landmarks in real-time — no special sensors or suits required.</p>
+      </div>
+      <div class="feat-card reveal">
+        <h3>Dynamic Time Warping</h3>
+        <p>Movement sequences are compared against expert reference data using DTW — accommodating natural speed variation.</p>
+      </div>
+      <div class="feat-card reveal">
+        <h3>Jana Kavi Rhythm Matching</h3>
+        <p>Evaluates if the movement hits the precise musical "beat" of the folk song, aligning posture with traditional rhythmic cues.</p>
+      </div>
+      <div class="feat-card reveal">
+        <h3>4-Style Reference Library</h3>
+        <p>Expert practitioners across all major Jana Natum styles provide the ground-truth movement archive.</p>
+      </div>
+      <div class="feat-card reveal">
+        <h3>Real-Time Corrective Feedback</h3>
+        <p>Instant visual skeleton overlay, similarity scores, and personalized guidance delivered below 100ms.</p>
+      </div>
+      <div class="feat-card reveal">
+        <h3>Dual-View Synchronization</h3>
+        <p>Experience the ability to see the Expert and the Learner’s skeletal rig side-by-side in real-time for immediate visual correction.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 4: VISUAL PRESENTATION -->
+<section id="visual" class="section scroll-section">
+  <div style="max-width: 1200px; margin: 0 auto;">
+    <div class="text-center reveal" style="text-align: center;">
+      <span class="section-tag tech-text">03 · Visual Presentation</span>
+      <h2 class="section-title">How the System Looks & Works</h2>
+      <p class="section-lead" style="margin: 0 auto;">Visual diagrams showing the system interaction flows, movement analysis pipeline, and feedback experience.</p>
+    </div>
+
+    <img src="assets/im5.png" alt="Natuma Interface Mockup" class="reveal" style="width: 100%; height: 600px; object-fit: cover; margin-top: 3rem; border-radius: 8px; box-shadow: 0 15px 40px rgba(0,0,0,0.1);">
+
+
+    <div class="visual-grid">
+      <img src="assets/im6.png" alt="Rhythm Alignment Waveform" class="reveal" style="width: 100%; height: 450px; object-fit: cover; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); transition-delay: 0.2s;">
+
+      <img src="assets/im2.jpeg" alt="Rhythm Alignment Waveform" class="reveal" style="width: 100%; height: 450px; object-fit: cover; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); transition-delay: 0.2s;">
+
+    </div>
+
+    <!-- Brochure Preview -->
+    <div class="reveal text-center" style="margin-top: 5rem; text-align: center;">
+      <a href="assets/brochure.png" download class="brochure-preview">
+        <img src="assets/brochure.png" alt="Project Brochure Preview" style="width: 100%; display: block; object-fit: cover;">
+      </a>
+      <p style="margin-top: 1.5rem; color: var(--text-muted); font-family: 'Inter', sans-serif; font-size: 0.95rem; font-weight: 500;">View our Full Project Brochure for an in-depth look at the Natuma System Architecture.</p>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"><div class="scan-line"></div></div>
+
+<!-- SECTION 5: PROTOTYPE -->
+<section id="demo" class="section proto-section scroll-section">
+  <div style="max-width: 1200px; margin: 0 auto;">
+    <div class="text-center reveal" style="text-align: center;">
+      <span class="section-tag tech-text">04 · Prototype & Demonstration</span>
+      <h2 class="section-title">What Has Been Built</h2>
+      <p class="section-lead" style="margin: 0 auto;">The system bridges the gap between traditional imitation-based learning and modern motion tracking analysis. It is implemented in Python using MediaPipe, OpenCV, and DTW — operating in real-time on standard consumer hardware.</p>
+    </div>
+
+        <div class="reveal" style="max-width: 1000px; margin: 4rem auto 0 auto; border-radius: 8px; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,0.1); background: #000;">
+      <video width="100%" controls preload="metadata" style="display: block; aspect-ratio: 16/9; object-fit: cover;">
+        <!-- Replace 'assets/demo-video.mp4' with the actual path/name of your video file -->
+        <source src="assets/demo-video.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+    </div>
+
+  </div>
+</section>
+
+<div class="section-divider"><div class="scan-line"></div></div>
+
+<!-- SECTION 6: RESEARCH -->
+<section id="research" class="section scroll-section">
+  <div style="max-width: 1200px; margin: 0 auto;">
+    <div class="text-center reveal" style="text-align: center;">
+      <span class="section-tag tech-text">05 · Research & Validation</span>
+      <h2 class="section-title">Academic Foundation</h2>
+      <p class="section-lead" style="margin: 0 auto;">Grounded in Design Science Research methodology, the system builds on established work in computer vision, motion analysis, and digital heritage preservation.</p>
+    </div>
+
+    <div class="research-cols" style="margin-top: 4rem;">
+      <div class="reveal">
+        <h3 style="font-size: 1.8rem; margin-bottom: 2rem;">Research Methodology</h3>
+        <div class="method-step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <h4>Problem Identification</h4>
+            <p style="color: var(--text-muted); font-size: 0.95rem;">Literature review across pose estimation and folk dance pedagogy. Gap analysis confirms zero existing computational systems for Jana Natum.</p>
+          </div>
+        </div>
+        <div class="method-step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <h4>Expert Data Collection</h4>
+            <p style="color: var(--text-muted); font-size: 0.95rem;">Certified Jana Natum practitioners recorded across 4 styles. Skeletal landmark extraction via MediaPipe BlazePose.</p>
+          </div>
+        </div>
+        <div class="method-step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <h4>System Development</h4>
+            <p style="color: var(--text-muted); font-size: 0.95rem;">Pose tracking pipeline, DTW engine, Jana Kavi rhythm module, and feedback UI built through iterative cycles.</p>
+          </div>
+        </div>
+        <div class="method-step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <h4>Experimental Evaluation</h4>
+            <p style="color: var(--text-muted); font-size: 0.95rem;">Controlled user study with pre-test and post-test comparisons. Paired t-test validates statistical significance.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal" style="transition-delay: 0.2s;">
+        <h3 style="font-size: 1.8rem; margin-bottom: 2rem;">Performance Metrics</h3>
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-val">&lt;100ms</div>
+            <div class="metric-name">Target feedback latency</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">≥80%</div>
+            <div class="metric-name">Pose comparison accuracy</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">30-60</div>
+            <div class="metric-name">FPS target for smooth tracking</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">33</div>
+            <div class="metric-name">3D body landmarks extracted</div>
+          </div>
+        </div>
+        
+        <div style="margin-top: 2rem; padding: 2rem; background: var(--placeholder-bg); border-radius: 4px;">
+          <h4 style="margin-bottom: 1rem; color: var(--paddy-green);">Novelty of Research</h4>
+          <ul style="list-style: none; color: var(--text-muted); font-size: 0.95rem;">
+            <li style="margin-bottom: 0.5rem;">✦ First computational system designed for Jana Natum</li>
+            <li style="margin-bottom: 0.5rem;">✦ First integration of Jana Kavi rhythm cues</li>
+            <li style="margin-bottom: 0.5rem;">✦ Position-invariant 3D reference dataset</li>
+            <li>✦ Entirely open-source and consumer-hardware accessible</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 7: COMMERCIALIZATION -->
+<section id="commercialization" class="section comm-section paddy-pattern scroll-section">
+  <div style="max-width: 1200px; margin: 0 auto; position: relative; z-index: 2;">
+    <div class="text-center reveal" style="text-align: center;">
+      <span class="section-tag tech-text" style="color: var(--neon-cyan);">06 · Commercialization</span>
+      <h2 class="section-title">Beyond the Prototype</h2>
+      <p class="section-lead" style="margin: 0 auto;">Natuma addresses an underserved market with 100,000+ potential learners and a scalable revenue model that can grow from folk dance to all traditional arts.</p>
+    </div>
+
+    <div class="pricing-grid">
+      <div class="pricing-card reveal">
+        <h3>Free</h3>
+        <div class="price">LKR 0</div>
+        <p>Forever — one style included</p>
+        <ul style="list-style: none; padding: 0; margin-bottom: 2rem; color: rgba(253,251,247,0.7); font-size: 0.9rem; text-align: left;">
+          <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);">↗ 1 Jana Natum style (Kulu Natum)</li>
+          <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);">↗ Real-time pose tracking</li>
+          <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);">↗ Basic similarity scoring</li>
+        </ul>
+        <button class="btn btn-outline" style="width: 100%; border-color: var(--parchment); color: var(--parchment);">Get Started</button>
+      </div>
+
+      <div class="pricing-card featured reveal" style="transition-delay: 0.1s;">
+        <div class="pricing-badge">Researcher's Choice</div>
+        <h3>Individual</h3>
+        <div class="price">LKR 800</div>
+        <p>per month</p>
+        <ul style="list-style: none; padding: 0; margin-bottom: 2rem; color: rgba(253,251,247,0.9); font-size: 0.9rem; text-align: left;">
+          <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);">↗ All 4 Jana Natum styles</li>
+          <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);">↗ Jana Kavi rhythm sync</li>
+          <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);">↗ Advanced performance analytics</li>
+        </ul>
+        <button class="btn btn-gold" style="width: 100%;">Subscribe Now</button>
+      </div>
+
+      <div class="pricing-card reveal" style="transition-delay: 0.2s;">
+        <h3>Institution</h3>
+        <div class="price">LKR 8k</div>
+        <p>per month · up to 100 users</p>
+        <ul style="list-style: none; padding: 0; margin-bottom: 2rem; color: rgba(253,251,247,0.7); font-size: 0.9rem; text-align: left;">
+          <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);">↗ Everything in Individual</li>
+          <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);">↗ Classroom dashboard</li>
+          <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);">↗ Student performance logs</li>
+        </ul>
+        <button class="btn btn-outline" style="width: 100%; border-color: var(--parchment); color: var(--parchment);">Contact Sales</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"><div class="scan-line"></div></div>
+
+<!-- SECTION 7: RESOURCE REPOSITORY -->
+<section id="resources" class="section scroll-section">
+  <div style="max-width: 1200px; margin: 0 auto;">
+    <div class="text-center reveal" style="text-align: center;">
+      <span class="section-tag tech-text">07 · Resources</span>
+      <h2 class="section-title">Resource Repository</h2>
+      <p class="section-lead" style="margin: 0 auto;">Download the official documentation, research papers, and technical guides for the Natuma system.</p>
+    </div>
+
+    <div class="resource-grid">
+      <!-- Brochure Card -->
+      <div class="resource-card reveal">
+        <div class="res-icon">🖼️</div>
+        <h3>Project Brochure</h3>
+        <p>A comprehensive visual overview of the Natuma system and workflow.</p>
+        <a href="assets/brochure.png" download class="btn btn-outline res-btn">Download Image</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="paddy-pattern">
+  <div>
+    <div class="f-logo"><span>NATU</span>MA</div>
+    <p style="margin-top: 0.5rem; font-family: 'Inter', sans-serif; font-size: 0.8rem;">RP26-IM-006 · SE4051 Trends in Digital Media</p>
+  </div>
+  <div style="text-align: right;">
+    <p>B.Sc. (Hons) IT – Interactive Media</p>
+    <p>Sri Lanka Institute of Information Technology</p>
+  </div>
+</footer>
+
+<script>
+  // Loader
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.getElementById('loader').style.opacity = '0';
+      setTimeout(() => {
+        document.getElementById('loader').style.visibility = 'hidden';
+      }, 600);
+    }, 1000); // Minimum 1s display for effect
+  });
+
+  // Reveal Animations
+  const reveals = document.querySelectorAll('.reveal');
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if(entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1, rootMargin: "0px 0px -50px 0px" });
+  reveals.forEach(reveal => revealObserver.observe(reveal));
+
+  // Hamburger Menu
+  const hamburger = document.querySelector('.hamburger');
+  const navLinks = document.querySelector('.nav-links');
+  const navItems = document.querySelectorAll('.nav-item');
+  
+  hamburger.addEventListener('click', () => {
+    navLinks.classList.toggle('active');
+    hamburger.classList.toggle('active');
+  });
+  
+  navItems.forEach(item => {
+    item.addEventListener('click', () => {
+      navLinks.classList.remove('active');
+      hamburger.classList.remove('active');
+    });
+  });
+
+  // Navbar background change on scroll
+  const navbar = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 50) {
+      navbar.style.background = 'rgba(253, 251, 247, 0.95)';
+      navbar.style.boxShadow = '0 2px 10px rgba(0,0,0,0.05)';
+    } else {
+      navbar.style.background = 'rgba(253, 251, 247, 0.85)';
+      navbar.style.boxShadow = 'none';
+    }
+  });
+
+  // Scroll Progress Tracker
+  const sections = document.querySelectorAll('.scroll-section');
+  const trackFill = document.getElementById('trackFill');
+  const trackDots = document.querySelectorAll('.track-dot');
+
+  window.addEventListener('scroll', () => {
+    let current = '';
+    let maxVisibleHeight = 0;
+
+    sections.forEach((section, index) => {
+      const sectionTop = section.offsetTop;
+      const sectionHeight = section.offsetHeight;
+      const visibleHeight = Math.min(window.scrollY + window.innerHeight, sectionTop + sectionHeight) - Math.max(window.scrollY, sectionTop);
+
+      if (visibleHeight > maxVisibleHeight) {
+        maxVisibleHeight = visibleHeight;
+        current = index;
+      }
+    });
+
+    if (current !== '') {
+      trackDots.forEach(dot => dot.classList.remove('active'));
+      trackDots[current].classList.add('active');
+      
+      // Calculate fill height
+      const totalDots = trackDots.length - 1;
+      const fillPercentage = (current / totalDots) * 100;
+      trackFill.style.height = `${fillPercentage}%`;
+    }
+
+    // Active Nav Links
+    const currentSectionId = sections[current]?.getAttribute('id');
+    navItems.forEach(item => {
+      item.classList.remove('active');
+      if (item.getAttribute('href') === `#${currentSectionId}`) {
+        item.classList.add('active');
+      }
+    });
+  });
+</script>
+</body>
+</html>
